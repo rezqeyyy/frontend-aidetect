@@ -1,0 +1,151 @@
+"use client";
+
+import type { DetectionResult } from "@/domain/entities/detection";
+import type { DetectionErrorCode } from "@/domain/errors";
+
+import { Notice } from "../../components/notice";
+import { num, pct } from "../../format";
+import { useTranslation } from "../../i18n/locale-provider";
+import { RegionPanel, type RegionView } from "./region-panel";
+import type { DetectionState } from "./use-detection";
+
+interface VerdictPanelProps {
+  state: DetectionState;
+  onReset: () => void;
+  onRetry: () => void;
+  regionView: RegionView;
+}
+
+export function VerdictPanel({ state, onReset, onRetry, regionView }: VerdictPanelProps) {
+  const { t } = useTranslation();
+
+  return (
+    <section className="verdict" aria-live="polite" aria-busy={state.status === "analyzing"}>
+      {state.status === "idle" && (
+        <div className="verdict__idle">
+          <h2 className="verdict__idle-title">{t.detect.idleTitle}</h2>
+          <p>{t.detect.idleBody}</p>
+          <ScalePreview />
+        </div>
+      )}
+
+      {state.status === "analyzing" && (
+        <div className="verdict__analyzing">
+          <span className="spinner" aria-hidden="true" />
+          <p>{t.detect.analyzing}</p>
+        </div>
+      )}
+
+      {state.status === "error" && <ErrorView code={state.code} onRetry={onRetry} onReset={onReset} />}
+
+      {state.status === "done" && (
+        <ResultView result={state.result} previewUrl={state.previewUrl} fileName={state.fileName} regionView={regionView} onReset={onReset} />
+      )}
+    </section>
+  );
+}
+
+function ScalePreview() {
+  const { t } = useTranslation();
+  return (
+    <div className="scale scale--ghost" aria-hidden="true">
+      <div className="scale__track" />
+      <div className="scale__labels">
+        <span>{t.detect.probReal}</span>
+        <span>{t.detect.probAi}</span>
+      </div>
+    </div>
+  );
+}
+
+interface ResultViewProps {
+  result: DetectionResult;
+  previewUrl: string;
+  fileName: string;
+  regionView: RegionView;
+  onReset: () => void;
+}
+
+function ResultView({ result, previewUrl, fileName, regionView, onReset }: ResultViewProps) {
+  const { t, locale } = useTranslation();
+  const isAi = result.verdict === "ai_generated";
+  const ai = result.probabilities.aiGenerated;
+
+  return (
+    <div className="verdict__result" data-verdict={result.verdict}>
+      {result.model.demoMode && <Notice tone="warning">{t.detect.demoBanner}</Notice>}
+
+      <p className="verdict__label">{isAi ? t.detect.verdictAi : t.detect.verdictReal}</p>
+      <p className="verdict__confidence">
+        <span className="verdict__number">{pct(result.confidence, locale, 1)}</span>
+        <span className="verdict__confidence-label">{t.detect.confidence}</span>
+      </p>
+
+      <div className="scale" role="img" aria-label={`${t.detect.probReal} ${pct(1 - ai, locale)}, ${t.detect.probAi} ${pct(ai, locale)}`}>
+        <div className="scale__track">
+          <div className="scale__fill scale__fill--real" style={{ width: `${(1 - ai) * 100}%` }} />
+          <div className="scale__fill scale__fill--ai" style={{ width: `${ai * 100}%` }} />
+          <div className="scale__mid" />
+        </div>
+        <div className="scale__labels">
+          <span>
+            {t.detect.probReal} <strong>{pct(1 - ai, locale)}</strong>
+          </span>
+          <span>
+            {t.detect.probAi} <strong>{pct(ai, locale)}</strong>
+          </span>
+        </div>
+      </div>
+
+      {result.analysis && <RegionPanel analysis={result.analysis} previewUrl={previewUrl} fileName={fileName} view={regionView} />}
+
+      <dl className="facts">
+        <div>
+          <dt>{t.detect.modelUsed}</dt>
+          <dd>{result.model.displayName}</dd>
+        </div>
+        <div>
+          <dt>{t.detect.inferenceTime}</dt>
+          <dd>{num(result.inferenceMs, locale, 0)} ms</dd>
+        </div>
+        {result.analysis && (
+          <div>
+            <dt>{t.detect.regions.time}</dt>
+            <dd>{num(result.analysis.inferenceMs, locale, 0)} ms</dd>
+          </div>
+        )}
+        <div>
+          <dt>{t.detect.imageSize}</dt>
+          <dd>
+            {result.image.width} × {result.image.height}
+          </dd>
+        </div>
+      </dl>
+
+      <p className="verdict__caution">{t.detect.caution}</p>
+      <button type="button" className="button button--secondary" onClick={onReset}>
+        {t.detect.checkAnother}
+      </button>
+    </div>
+  );
+}
+
+function ErrorView({ code, onRetry, onReset }: { code: DetectionErrorCode; onRetry: () => void; onReset: () => void }) {
+  const { t } = useTranslation();
+  const canRetry = code === "network" || code === "server";
+  return (
+    <div className="verdict__error">
+      <Notice tone="error">{t.detect.errors[code]}</Notice>
+      <div className="button-row">
+        {canRetry && (
+          <button type="button" className="button button--primary" onClick={onRetry}>
+            {t.detect.tryAgain}
+          </button>
+        )}
+        <button type="button" className="button button--secondary" onClick={onReset}>
+          {t.detect.checkAnother}
+        </button>
+      </div>
+    </div>
+  );
+}
