@@ -17,7 +17,8 @@ export interface RegionView {
 
 interface RegionPanelProps {
   analysis: RegionAnalysis;
-  previewUrl: string;
+  /** Image to crop from and annotate; null when the browser can't display this photo at all. */
+  imageUrl: string | null;
   fileName: string;
   view: RegionView;
 }
@@ -25,24 +26,25 @@ interface RegionPanelProps {
 const baseName = (name: string) => name.replace(/\.[^.]+$/, "") || "image";
 
 /** "Which part is AI?": 3-class pattern, AI area, cropped regions and the annotated download. */
-export function RegionPanel({ analysis, previewUrl, fileName, view }: RegionPanelProps) {
+export function RegionPanel({ analysis, imageUrl, fileName, view }: RegionPanelProps) {
   const { t, locale } = useTranslation();
   const L = t.detect.regions;
   const [crops, setCrops] = useState<{ url: string; images: string[] } | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (!imageUrl) return;
     let cancelled = false;
-    loadImage(previewUrl)
+    loadImage(imageUrl)
       .then((img) => {
-        if (!cancelled) setCrops({ url: previewUrl, images: cropRegions(img, analysis.regions) });
+        if (!cancelled) setCrops({ url: imageUrl, images: cropRegions(img, analysis.regions) });
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [previewUrl, analysis]);
-  const thumbs = crops?.url === previewUrl ? crops.images : [];
+  }, [imageUrl, analysis]);
+  const thumbs = imageUrl && crops?.url === imageUrl ? crops.images : [];
 
   const p = analysis.probabilities;
   const parts = [
@@ -52,9 +54,10 @@ export function RegionPanel({ analysis, previewUrl, fileName, view }: RegionPane
   ] as const;
 
   const download = async () => {
+    if (!imageUrl) return;
     setSaving(true);
     try {
-      const img = await loadImage(previewUrl);
+      const img = await loadImage(imageUrl);
       const caption = `${L.verdicts[analysis.verdict]} · ${L.aiArea} ${pct(analysis.aiArea, locale, 0)}`;
       downloadBlob(await renderAnnotated(img, analysis, caption), `${baseName(fileName)}-${L.fileSuffix}.png`);
     } catch {
@@ -140,7 +143,7 @@ export function RegionPanel({ analysis, previewUrl, fileName, view }: RegionPane
         <p className="regions__empty">{fill(L.none, { threshold: pct(analysis.threshold, locale, 0) })}</p>
       )}
 
-      <button type="button" className="button button--secondary" onClick={download} disabled={saving}>
+      <button type="button" className="button button--secondary" onClick={download} disabled={saving || !imageUrl}>
         {saving ? L.saving : L.download}
       </button>
       <p className="regions__note">{L.note}</p>

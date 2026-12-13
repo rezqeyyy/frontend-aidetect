@@ -19,6 +19,13 @@ export function DetectPage() {
   const fileName = state.status === "idle" ? null : state.fileName;
   const analysis = state.status === "done" ? state.result.analysis : null;
 
+  // Some phones' browsers can't display certain photos (very large or special camera formats) even though
+  // the server reads them fine. Then the server's small preview is shown instead, and used for the map,
+  // the crops and the annotated download.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const localBroken = previewUrl !== null && brokenUrl === previewUrl;
+  const imageUrl = localBroken ? (state.status === "done" ? state.result.preview : null) : previewUrl;
+
   // Shared by the photo overlay and the region list (hovering a region highlights its box).
   const [showMap, setShowMap] = useState(true);
   const [active, setActive] = useState<{ url: string | null; index: number | null }>({ url: null, index: null });
@@ -38,6 +45,10 @@ export function DetectPage() {
       <div className="workbench">
         <Specimen
           previewUrl={previewUrl}
+          imageUrl={imageUrl}
+          onImageError={(url) => {
+            if (url === previewUrl) setBrokenUrl(url);
+          }}
           fileName={fileName}
           scanning={state.status === "analyzing"}
           onFile={analyze}
@@ -45,7 +56,7 @@ export function DetectPage() {
           showMap={showMap}
           activeRegion={activeRegion}
         />
-        <VerdictPanel state={state} onReset={reset} onRetry={retry} regionView={regionView} />
+        <VerdictPanel state={state} imageUrl={imageUrl} onReset={reset} onRetry={retry} regionView={regionView} />
       </div>
       <p className="workbench__privacy">{t.detect.privacy}</p>
 

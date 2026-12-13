@@ -13,12 +13,14 @@ import type { DetectionState } from "./use-detection";
 
 interface VerdictPanelProps {
   state: DetectionState;
+  /** The image shown on the left (local file, or the server preview when the browser can't display it). */
+  imageUrl: string | null;
   onReset: () => void;
   onRetry: () => void;
   regionView: RegionView;
 }
 
-export function VerdictPanel({ state, onReset, onRetry, regionView }: VerdictPanelProps) {
+export function VerdictPanel({ state, imageUrl, onReset, onRetry, regionView }: VerdictPanelProps) {
   const { t } = useTranslation();
 
   return (
@@ -36,7 +38,7 @@ export function VerdictPanel({ state, onReset, onRetry, regionView }: VerdictPan
       {state.status === "error" && <ErrorView code={state.code} onRetry={onRetry} onReset={onReset} />}
 
       {state.status === "done" && (
-        <ResultView result={state.result} previewUrl={state.previewUrl} fileName={state.fileName} regionView={regionView} onReset={onReset} />
+        <ResultView result={state.result} imageUrl={imageUrl} fileName={state.fileName} regionView={regionView} onReset={onReset} />
       )}
     </section>
   );
@@ -57,13 +59,13 @@ function ScalePreview() {
 
 interface ResultViewProps {
   result: DetectionResult;
-  previewUrl: string;
+  imageUrl: string | null;
   fileName: string;
   regionView: RegionView;
   onReset: () => void;
 }
 
-function ResultView({ result, previewUrl, fileName, regionView, onReset }: ResultViewProps) {
+function ResultView({ result, imageUrl, fileName, regionView, onReset }: ResultViewProps) {
   const { t, locale } = useTranslation();
   const isAi = result.verdict === "ai_generated";
   const ai = result.probabilities.aiGenerated;
@@ -94,7 +96,7 @@ function ResultView({ result, previewUrl, fileName, regionView, onReset }: Resul
         </div>
       </div>
 
-      {result.analysis && <RegionPanel analysis={result.analysis} previewUrl={previewUrl} fileName={fileName} view={regionView} />}
+      {result.analysis && <RegionPanel analysis={result.analysis} imageUrl={imageUrl} fileName={fileName} view={regionView} />}
 
       <dl className="facts">
         <div>

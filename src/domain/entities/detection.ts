@@ -23,6 +23,8 @@ export interface DetectionResult {
   model: ModelInfo;
   /** Which part of the image is AI. Null when the backend has no localiser loaded. */
   analysis: RegionAnalysis | null;
+  /** Small JPEG of the upload made by the server (data URL), for browsers that can't display the file. */
+  preview: string | null;
 }
 
 /** real = no AI area, ai_generated = whole image, edited = real photo with an AI-generated part. */

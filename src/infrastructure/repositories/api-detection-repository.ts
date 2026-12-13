@@ -34,6 +34,8 @@ interface DetectionDto {
   model: ModelInfoDto;
   /** Missing on older backends, null when no localiser is loaded. */
   analysis?: RegionAnalysisDto | null;
+  /** data:image/jpeg;base64,... (asked for with ?preview=true) */
+  preview?: string | null;
 }
 
 interface RegionAnalysisDto {
@@ -78,7 +80,8 @@ export class ApiDetectionRepository implements DetectionRepository {
   async detect(file: File, signal?: AbortSignal): Promise<DetectionResult> {
     const form = new FormData();
     form.append("file", file);
-    const d = await this.http.request<DetectionDto>("/api/v1/detect", { method: "POST", body: form, signal });
+    // preview=true: the server also returns a small JPEG, used when this browser can't display the file itself.
+    const d = await this.http.request<DetectionDto>("/api/v1/detect?preview=true", { method: "POST", body: form, signal });
     return {
       verdict: d.label,
       confidence: d.confidence,
@@ -87,6 +90,7 @@ export class ApiDetectionRepository implements DetectionRepository {
       image: d.image,
       model: toModelInfo(d.model),
       analysis: d.analysis ? toRegionAnalysis(d.analysis) : null,
+      preview: d.preview ?? null,
     };
   }
 

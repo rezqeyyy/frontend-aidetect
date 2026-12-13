@@ -16,6 +16,9 @@ interface SpecimenProps {
   fileName: string | null;
   scanning: boolean;
   onFile: (file: File) => void;
+  /** What to display; defaults to previewUrl. Null while there is nothing displayable yet. */
+  imageUrl?: string | null;
+  onImageError?: (url: string) => void;
   /** Region analysis of the finished result, drawn over the photo. */
   analysis?: RegionAnalysis | null;
   showMap?: boolean;
@@ -23,14 +26,25 @@ interface SpecimenProps {
 }
 
 /** The image under examination: a drop target when empty, the photo with the token grid when filled. */
-export function Specimen({ previewUrl, fileName, scanning, onFile, analysis = null, showMap = true, activeRegion = null }: SpecimenProps) {
+export function Specimen({
+  previewUrl,
+  imageUrl,
+  onImageError,
+  fileName,
+  scanning,
+  onFile,
+  analysis = null,
+  showMap = true,
+  activeRegion = null,
+}: SpecimenProps) {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [natural, setNatural] = useState<{ url: string; w: number; h: number } | null>(null);
-  const size = natural && natural.url === previewUrl ? natural : null;
+  const shown = imageUrl === undefined ? previewUrl : imageUrl;
+  const size = natural && natural.url === shown ? natural : null;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const previewFailed = previewUrl !== null && failedUrl === previewUrl;
+  const canShow = shown !== null && failedUrl !== shown;
 
   const handleDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -68,16 +82,20 @@ export function Specimen({ previewUrl, fileName, scanning, onFile, analysis = nu
         <figure className="specimen__figure">
           <div className="specimen__frame">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {previewFailed ? (
-              <p className="specimen__nopreview">{t.detect.previewUnavailable}</p>
-            ) : (
+            {canShow ? (
               <img
-                src={previewUrl}
+                key={shown}
+                src={shown}
                 alt={fileName ?? ""}
                 className="specimen__img"
-                onLoad={(e) => setNatural({ url: previewUrl, w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-                onError={() => setFailedUrl(previewUrl)}
+                onLoad={(e) => setNatural({ url: shown, w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+                onError={() => {
+                  setFailedUrl(shown);
+                  onImageError?.(shown);
+                }}
               />
+            ) : (
+              <p className="specimen__nopreview">{scanning ? t.detect.previewPending : t.detect.previewUnavailable}</p>
             )}
             {analysis && size && (
               <RegionOverlay analysis={analysis} width={size.w} height={size.h} showMap={showMap} active={activeRegion} />
