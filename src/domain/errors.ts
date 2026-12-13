@@ -5,6 +5,7 @@ export type DetectionErrorCode =
   | "unsupported_format"
   | "invalid_image"
   | "network"
+  | "timeout"
   | "server";
 
 export class DetectionError extends Error {

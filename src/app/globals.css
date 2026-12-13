@@ -267,7 +267,9 @@ button { font: inherit; color: inherit; }
 .verdict { border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); padding: 24px; min-height: 100%; }
 .verdict__idle { display: flex; flex-direction: column; gap: 10px; color: var(--ink-2); }
 .verdict__idle-title { font-size: var(--step-1); color: var(--ink); }
-.verdict__analyzing { display: flex; align-items: center; gap: 14px; min-height: 120px; color: var(--ink-2); }
+.verdict__analyzing { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 120px; color: var(--ink-2); }
+.verdict__analyzing-row { display: flex; align-items: center; gap: 14px; }
+.verdict__slow { font-size: var(--step--1); max-width: 46ch; }
 .verdict__error .notice { margin-bottom: 16px; }
 
 .verdict__result { --tone: var(--ink); --tone-soft: var(--surface-sunk); display: flex; flex-direction: column; gap: 18px; }
@@ -468,3 +470,5 @@ button { font: inherit; color: inherit; }
 .region-card__num { position: absolute; top: 4px; left: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--ai); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .region-card__body { display: flex; flex-direction: column; font-size: var(--step--1); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .region-card__body strong { color: var(--ink); font-size: var(--step-0); }
+
+.specimen__nopreview { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-size: var(--step--1); color: var(--ink-2); }

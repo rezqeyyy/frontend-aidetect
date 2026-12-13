@@ -57,6 +57,8 @@ export function RegionPanel({ analysis, previewUrl, fileName, view }: RegionPane
       const img = await loadImage(previewUrl);
       const caption = `${L.verdicts[analysis.verdict]} · ${L.aiArea} ${pct(analysis.aiArea, locale, 0)}`;
       downloadBlob(await renderAnnotated(img, analysis, caption), `${baseName(fileName)}-${L.fileSuffix}.png`);
+    } catch {
+      // The browser couldn't decode this photo (e.g. very large); nothing to download.
     } finally {
       setSaving(false);
     }

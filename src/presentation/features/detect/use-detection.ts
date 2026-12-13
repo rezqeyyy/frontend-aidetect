@@ -6,6 +6,9 @@ import type { DetectionResult } from "@/domain/entities/detection";
 import { DetectionError, type DetectionErrorCode } from "@/domain/errors";
 import { container } from "@/infrastructure/di/container";
 
+/** Free hosting can take about a minute to wake up, plus the analysis itself on a small CPU. */
+const REQUEST_TIMEOUT_MS = 150_000;
+
 export type DetectionState =
   | { status: "idle" }
   | { status: "analyzing"; previewUrl: string; fileName: string }
@@ -34,15 +37,23 @@ export function useDetection() {
     urlRef.current = previewUrl;
     setState({ status: "analyzing", previewUrl, fileName: file.name });
 
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+
     try {
       const result = await container.detectImage.execute(file, controller.signal);
       if (!controller.signal.aborted) setState({ status: "done", previewUrl, fileName: file.name, result });
     } catch (err) {
-      if (controller.signal.aborted) return;
-      const code = err instanceof DetectionError ? err.code : "server";
+      if (controller.signal.aborted && !timedOut) return; // replaced by a newer image or reset
+      const code = timedOut ? "timeout" : err instanceof DetectionError ? err.code : "server";
       // Files rejected before upload have no meaningful preview.
-      const keepPreview = code === "network" || code === "server";
+      const keepPreview = code === "network" || code === "server" || code === "timeout";
       setState({ status: "error", previewUrl: keepPreview ? previewUrl : null, fileName: keepPreview ? file.name : null, code });
+    } finally {
+      clearTimeout(timer);
     }
   }, []);
 

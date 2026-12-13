@@ -29,6 +29,8 @@ export function Specimen({ previewUrl, fileName, scanning, onFile, analysis = nu
   const [dragging, setDragging] = useState(false);
   const [natural, setNatural] = useState<{ url: string; w: number; h: number } | null>(null);
   const size = natural && natural.url === previewUrl ? natural : null;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const previewFailed = previewUrl !== null && failedUrl === previewUrl;
 
   const handleDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -66,12 +68,17 @@ export function Specimen({ previewUrl, fileName, scanning, onFile, analysis = nu
         <figure className="specimen__figure">
           <div className="specimen__frame">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={previewUrl}
-              alt={fileName ?? ""}
-              className="specimen__img"
-              onLoad={(e) => setNatural({ url: previewUrl, w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
-            />
+            {previewFailed ? (
+              <p className="specimen__nopreview">{t.detect.previewUnavailable}</p>
+            ) : (
+              <img
+                src={previewUrl}
+                alt={fileName ?? ""}
+                className="specimen__img"
+                onLoad={(e) => setNatural({ url: previewUrl, w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+                onError={() => setFailedUrl(previewUrl)}
+              />
+            )}
             {analysis && size && (
               <RegionOverlay analysis={analysis} width={size.w} height={size.h} showMap={showMap} active={activeRegion} />
             )}

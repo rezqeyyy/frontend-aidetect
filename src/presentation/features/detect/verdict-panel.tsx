@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import type { DetectionResult } from "@/domain/entities/detection";
 import type { DetectionErrorCode } from "@/domain/errors";
 
@@ -29,12 +31,7 @@ export function VerdictPanel({ state, onReset, onRetry, regionView }: VerdictPan
         </div>
       )}
 
-      {state.status === "analyzing" && (
-        <div className="verdict__analyzing">
-          <span className="spinner" aria-hidden="true" />
-          <p>{t.detect.analyzing}</p>
-        </div>
-      )}
+      {state.status === "analyzing" && <AnalyzingView key={state.previewUrl} />}
 
       {state.status === "error" && <ErrorView code={state.code} onRetry={onRetry} onReset={onReset} />}
 
@@ -146,6 +143,25 @@ function ErrorView({ code, onRetry, onReset }: { code: DetectionErrorCode; onRet
           {t.detect.checkAnother}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Spinner, plus an explanation once the wait gets long (sleeping free server, big photo). */
+function AnalyzingView() {
+  const { t } = useTranslation();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <div className="verdict__analyzing">
+      <div className="verdict__analyzing-row">
+        <span className="spinner" aria-hidden="true" />
+        <p>{t.detect.analyzing}</p>
+      </div>
+      {slow && <p className="verdict__slow">{t.detect.slowHint}</p>}
     </div>
   );
 }
