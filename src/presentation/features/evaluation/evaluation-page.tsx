@@ -37,11 +37,13 @@ function EmptyState() {
     <section className="empty">
       <h2 className="empty__title">{t.evaluation.emptyTitle}</h2>
       <p>{t.evaluation.emptyBody}</p>
-      <ol className="empty__steps">
-        {t.evaluation.emptySteps.map((s) => (
-          <li key={s}>{s}</li>
-        ))}
-      </ol>
+      {t.evaluation.emptySteps.length > 0 && (
+        <ol className="empty__steps">
+          {t.evaluation.emptySteps.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ol>
+      )}
     </section>
   );
 }
